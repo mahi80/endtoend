@@ -1,0 +1,36 @@
+name: aws-emulator
+# Runs the ingestion test on AWS's own emulator and lists which of our AWS calls it answers.
+on:
+  workflow_dispatch:
+  push: { branches: [aws-emulator] }
+permissions: { contents: read }
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: plm, POSTGRES_PASSWORD: plm, POSTGRES_DB: plm_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U plm" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]"
+      - name: Start AWS Emulator
+        run: |
+          docker build -q -t aws-emulator -f docker/aws-emulator.Dockerfile docker
+          mkdir -p "$HOME/.aws/emulator"
+          docker run -d --name emu --memory=2g --user "$(id -u):$(id -g)" -e HOME="$HOME" -v "$HOME/.aws/emulator:$HOME/.aws/emulator" -p 127.0.0.1:9297:9297 aws-emulator
+          D="$HOME/.aws/emulator/9297"
+          for _ in $(seq 1 30); do [ -f "$D/ca.pem" ] && break; sleep 1; done
+          docker logs emu; ls "$D"
+          { echo "AWS_ENDPOINT_URL=https://127.0.0.1:9297"; echo "AWS_SHARED_CREDENTIALS_FILE=$D/emulator_credentials"; echo "AWS_CONFIG_FILE=$D/config"
+            echo "AWS_CA_BUNDLE=$D/ca.pem"; echo "AWS_EC2_METADATA_DISABLED=true"; echo "AWS_REGION=us-east-1"; echo "AWS_DEFAULT_REGION=us-east-1"
+            echo "AWS_DISABLE_HOST_PREFIX_INJECTION=true"; } >> "$GITHUB_ENV"
+      - run: python infra/probe_emulator.py
+      - run: PYTHONPATH=src pytest -q tests/test_release.py -k events_and_queue
+      - if: failure()
+        run: docker logs --tail 40 emu

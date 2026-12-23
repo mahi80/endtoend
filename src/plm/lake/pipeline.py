@@ -13,6 +13,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -80,7 +81,13 @@ class Raw:
 
 def storage_options() -> dict | None:
     if ep := os.getenv("AWS_ENDPOINT_URL"):
-        return {"AWS_ENDPOINT_URL": ep, "AWS_ALLOW_HTTP": "true", "AWS_S3_ALLOW_UNSAFE_RENAME": "true"}
+        import boto3
+        k = boto3.Session().get_credentials().get_frozen_credentials()  # emulators may keep keys in their own file, which delta-rs would not find
+        out = {"AWS_ENDPOINT_URL": ep, "AWS_ALLOW_HTTP": "true", "AWS_S3_ALLOW_UNSAFE_RENAME": "true", "AWS_REGION": os.getenv("AWS_REGION", "us-east-1"),
+               "AWS_ACCESS_KEY_ID": k.access_key, "AWS_SECRET_ACCESS_KEY": k.secret_key, **({"AWS_SESSION_TOKEN": k.token} if k.token else {})}
+        if re.match(r"https://(127\.0\.0\.1|localhost)(:|/|$)", ep):
+            out["AWS_ALLOW_INVALID_CERTIFICATES"] = "true"  # AWS Emulator signs its own certificate; only ever accepted for this machine
+        return out
     return {"AWS_CONDITIONAL_PUT": "etag"}  # safe concurrent commits on real S3
 
 
