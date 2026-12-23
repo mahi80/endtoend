@@ -6,7 +6,7 @@ The code only needs `AWS_ENDPOINT_URL`, so any emulator on port 4566 works.
 |---|---|---|
 | Licence | MIT, no account | Apache 2.0, no account |
 | Start | `docker run -p 4566:4566 floci/floci:latest` | `pip install localemu`, then `localemu start` |
-| S3, EventBridge, SQS | Yes | Yes, tested with this project |
+| S3, EventBridge, SQS | Yes, tested in CI | Yes, tested by hand |
 | Bedrock | Placeholder answers | Placeholder answers, or a real local model with `BEDROCK_BACKEND=ollama` |
 | Neptune | Runs a real Gremlin Server; its default setup wants numeric ids, so we use our own container | Management calls only; use the Gremlin container |
 | Textract | Dummy blocks | Dummy blocks |

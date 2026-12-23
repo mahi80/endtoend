@@ -94,9 +94,10 @@ Each release writes a manifest with its config version and exact indexes, so goi
 |---|---|
 | Graph, checkpointer, time travel, memory on real PostgreSQL + pgvector | Any deployment to a real AWS account |
 | 100-product pipeline, also with Delta tables on an emulated S3 | Bedrock models: only the request format is tested |
-| S3 → EventBridge → SQS → worker → index, on LocalEmu | Textract on real PDFs: only its response format is tested |
+| S3 → EventBridge → SQS → worker → index, on LocalEmu and Floci | Textract on real PDFs: only its response format is tested |
 | MCP and A2A, in-process and as separate services | Neptune itself: CI uses Gremlin Server |
 | DeepEval gate, canary promotion and rollback, on two local copies | ECS traffic shifting and Cognito sign-in |
+| Real OpenSearch, Gremlin Server and Ontop, and the full Docker Compose stack, in CI | Load and cost at real scale |
 
 The `rules` model used offline matches keywords. Its perfect DeepEval score shows that the plumbing works, **not** that a language model answers well. Write your own golden questions and set `EVAL_JUDGE=bedrock` before trusting the scores.
 
