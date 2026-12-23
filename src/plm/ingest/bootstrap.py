@@ -21,8 +21,11 @@ def bootstrap(bucket: str = "plm-lake", queue: str = "plm-ingest", visibility: i
     url = sqs.create_queue(QueueName=queue, Attributes={"VisibilityTimeout": str(visibility),
                                                         "RedrivePolicy": json.dumps({"deadLetterTargetArn": arn(dlq), "maxReceiveCount": tries})})["QueueUrl"]
     s3.put_bucket_notification_configuration(Bucket=bucket, NotificationConfiguration={"EventBridgeConfiguration": {}})
-    ev.put_rule(Name=queue, EventPattern=json.dumps({"source": ["aws.s3"], "detail-type": ["Object Created"],
-                                                     "detail": {"bucket": {"name": [bucket]}, "object": {"key": [{"prefix": "raw/"}]}}}))
+    rule = ev.put_rule(Name=queue, EventPattern=json.dumps({"source": ["aws.s3"], "detail-type": ["Object Created"],
+                                                     "detail": {"bucket": {"name": [bucket]}, "object": {"key": [{"prefix": "raw/"}]}}}))["RuleArn"]
+    # without this permission EventBridge drops the events silently, as real AWS does (Terraform sets the same policy)
+    sqs.set_queue_attributes(QueueUrl=url, Attributes={"Policy": json.dumps({"Version": "2012-10-17", "Statement": [
+        {"Effect": "Allow", "Principal": {"Service": "events.amazonaws.com"}, "Action": "sqs:SendMessage", "Resource": arn(url), "Condition": {"ArnEquals": {"aws:SourceArn": rule}}}]})})
     ev.put_targets(Rule=queue, Targets=[{"Id": "sqs", "Arn": arn(url)}])
     return url
 

@@ -21,6 +21,7 @@ CLAUDE = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 MSG = {"anthropic_version": "bedrock-2023-05-31", "max_tokens": 20, "messages": [{"role": "user", "content": "hi"}]}
 CALLS = {
     "s3.create_bucket": lambda: c("s3").create_bucket(Bucket=N),
+    "s3.put_object": lambda: c("s3").put_object(Bucket=N, Key="a.pdf", Body=b"%PDF-1.4"),
     "sqs.create_queue": lambda: c("sqs").create_queue(QueueName=N),
     "events.put_rule": lambda: c("events").put_rule(Name=N, EventPattern='{"source":["aws.s3"]}'),
     "stepfunctions.create_state_machine": lambda: c("stepfunctions").create_state_machine(
