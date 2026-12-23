@@ -2,7 +2,8 @@ name: aws-emulator
 # Runs the ingestion test on AWS's own emulator and lists which of our AWS calls it answers.
 on:
   workflow_dispatch:
-  push: { branches: [aws-emulator] }
+  pull_request:
+  push: { branches: [main] }
 permissions: { contents: read }
 jobs:
   ingest:
