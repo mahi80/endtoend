@@ -133,9 +133,9 @@ def model_metrics() -> dict:
     return {"faithfulness": FaithfulnessMetric(threshold=0.8, model=j, async_mode=False), "answer_relevancy": AnswerRelevancyMetric(threshold=0.7, model=j, async_mode=False)}
 
 
-async def evaluate(base: str | None = None) -> dict:
+async def evaluate(base: str | None = None, using=None) -> dict:
     gate = dict(cfg().release.eval_gate)
-    c, cm = await client(base)
+    c, cm = (using, None) if using else await client(base)
     try:
         cases = [await run_case(c, g) for g in yaml.safe_load((Path(__file__).parent / "golden.yaml").read_text(encoding="utf-8"))]
     finally:

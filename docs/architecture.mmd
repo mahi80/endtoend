@@ -36,4 +36,10 @@ flowchart TB
   LG -- "A2A, after a person approves" --> TA["Ticketing agent"] --> M4
   U["Engineer and support lead"] --> LG
   OA["Other agents"] -- "A2A" --> LG
+  subgraph AB["5. Agent builder on Bedrock AgentCore"]
+    YA["config/agents.yaml"] --> HA["AgentCore Harness: one agent per entry"]
+    HA -- "IAM" --> BT["AgentCore Runtime: read-only MCP tools of that agent"]
+  end
+  BT -- "signed token per call" --> M1 & M2 & M3
+  HA --> BE
   LG --> OB["OpenTelemetry, X-Ray, CloudWatch"]

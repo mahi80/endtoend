@@ -26,6 +26,7 @@ jobs:
         with: { role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}", role-duration-seconds: 10800 }
       - uses: aws-actions/amazon-ecr-login@v2
         id: ecr
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Build and push the image
         id: image
@@ -40,6 +41,11 @@ jobs:
         id: ontop
         uses: docker/build-push-action@v6
         with: { context: ., file: docker/ontop.Dockerfile, push: true, tags: "${{ steps.ecr.outputs.registry }}/plm-triage:ontop-${{ env.RELEASE_ID }}" }
+      - name: Build and push the ARM64 image for AgentCore
+        id: core
+        if: vars.AGENTCORE == 'true'
+        uses: docker/build-push-action@v6
+        with: { context: ., target: agentcore, platforms: linux/arm64, push: true, tags: "${{ steps.ecr.outputs.registry }}/plm-triage:agentcore-${{ env.RELEASE_ID }}" }
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image
         run: cosign sign --yes "$REPO@$DIGEST" "$REPO@$ONTOP"
@@ -72,4 +78,23 @@ jobs:
       - name: Deploy green, run DeepEval on it, then canary 10% to 100%
         # ECS does this. Terraform waits, and fails here if ECS rolled back.
         working-directory: infra/aws
-        run: terraform apply -auto-approve
+        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", CORE: "${{ steps.core.outputs.digest }}" }
+        run: |
+          echo "TF_VAR_agentcore_image=${CORE:+$REPO@$CORE}" >> "$GITHUB_ENV"
+          export TF_VAR_agentcore_image="${CORE:+$REPO@$CORE}"
+          terraform apply -auto-approve
+      # After the canary, because the agents use the same tool servers, and those are updated last.
+      - uses: actions/setup-python@v5
+        if: vars.AGENTCORE == 'true'
+        with: { python-version: "3.13", cache: pip }
+      - name: AgentCore, check a candidate version of each agent, then move prod to it
+        if: vars.AGENTCORE == 'true'
+        run: |
+          pip install -q -e ".[dev]"
+          terraform -chdir=infra/aws output -json agentcore > agentcore.json
+          export AGENTCORE_SETTINGS=agentcore.json EVAL_TOKEN
+          SECRET=$(python -c "import json; print(json.load(open('agentcore.json'))['env']['APP_SECRET_ARN'])")
+          EVAL_TOKEN=$(aws secretsmanager get-secret-value --secret-id "$SECRET" --query SecretString --output text | jq -r .EVAL_TOKEN)
+          echo "::add-mask::$EVAL_TOKEN"
+          python -m plm.agentcore.deploy runtime apply
+          python -m plm.agentcore.deploy agents apply

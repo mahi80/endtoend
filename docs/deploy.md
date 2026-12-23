@@ -36,6 +36,26 @@ Run the **release** workflow. It does this:
 
 To go back later, start the workflow from the older commit.
 
+## AgentCore (optional)
+
+It is off by default. Set the environment variable `AGENTCORE` to `true` in GitHub, and use a region that has AgentCore Runtime and Harness, with subnets in availability zones that AgentCore supports. It is billed by use, on top of the rest.
+
+The release workflow then runs these after the ECS canary:
+
+| Command | What it does |
+|---|---|
+| `python -m plm.agentcore.deploy runtime apply` | New version of the LangGraph agent, DeepEval on `candidate`, then `prod` |
+| `python -m plm.agentcore.deploy agents plan` | Lists the agents in `config/agents.yaml` and which are new |
+| `python -m plm.agentcore.deploy agents apply` | New version of each changed agent, its own checks on `candidate`, then `prod` |
+| `python -m plm.agentcore.deploy rollback <name>` | `prod` goes back to what was live before. The LangGraph agent is called `triage` |
+| `python -m plm.agentcore.deploy agents prune` | Deletes agents that are no longer in `agents.yaml` |
+
+To run them yourself: `terraform output -json agentcore > agentcore.json`, then set `AGENTCORE_SETTINGS=agentcore.json`. `runtime apply` also needs `EVAL_TOKEN` from the app secret.
+
+Two things check a call to the LangGraph agent: IAM decides which application may call it, and `user_token` in the request, a Cognito ID token, says which person is asking. Everyone who may invoke a **built** agent sees that agent's tenant and groups, so give `bedrock-agentcore:InvokeHarness` only to the right people.
+
+`terraform destroy` does not remove these agents. Delete them in the AgentCore console first.
+
 ## Before production
 
 - The GitHub role has `AdministratorAccess`. Replace it with your own limited policy.

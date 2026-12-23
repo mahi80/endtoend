@@ -47,6 +47,27 @@ Ask as **asha**, then switch to **ravi** to approve. Open **Time travel** to rep
 
 On Windows, use WSL for the `make` commands.
 
+## Agent builder (Bedrock AgentCore)
+
+Add an entry to [config/agents.yaml](config/agents.yaml) and you have a new agent: instructions, model, tools, which data it may see, and the questions it must answer correctly before it goes live. No code.
+
+```yaml
+docs_helper:
+  instructions: You help PLM support engineers find the right documentation. ...
+  tools: [search_docs, get_topic, lookup_error]
+  tenant: demo
+  groups: [plm-support]
+  checks:
+    - { ask: "How do I fix NX-301?", must_contain: [trust store] }
+```
+
+| | Runs on | Good for |
+|---|---|---|
+| Agents from `agents.yaml` | AgentCore **Harness**: AWS runs the agent loop | Simple question-and-answer agents |
+| The LangGraph triage agent | ECS, or AgentCore **Runtime** with the same code | Fixed steps, approvals, time travel |
+
+Built agents get read-only tools only. They can't create tickets, and shell and file access is off. Each version is checked on a `candidate` endpoint before `prod` moves to it. AgentCore moves `prod` in one step: the 10% canary exists only on ECS.
+
 ## Where things are
 
 | Part | Code |
@@ -65,6 +86,7 @@ On Windows, use WSL for the `make` commands.
 | DeepEval gate | `src/plm/evals/` |
 | Versioned indexes and release manifest | `src/plm/release/index_manager.py` |
 | Blue/green canary | local: `src/plm/release/canary.py`; AWS: `infra/aws/services.tf`, `gate.py`, `alarms.tf` |
+| AgentCore: runtime app, builder and deployment | `src/plm/agentcore/`, `src/plm/servers/builder_mcp.py`, `infra/aws/agentcore.tf` |
 | Pipelines | `.github/workflows/` |
 
 ## Everything is configured in `config/`
@@ -81,6 +103,8 @@ Each release writes a manifest with its config version and exact indexes, so goi
 
 ## Safety rules that are tested
 
+- A built agent has only its own read-only tools, one tenant and fixed groups.
+- A new agent version that fails its checks never gets users, and a rollback never picks it.
 - A tool call needs the right node, the right role, a free call slot and, for tickets, a person's approval of that exact text.
 - The MCP server checks all of this again from a signed, two-minute, single-tool token.
 - Nobody approves their own request. Another agent can never approve.
@@ -97,6 +121,7 @@ Each release writes a manifest with its config version and exact indexes, so goi
 | S3 → EventBridge → SQS → worker → index, on AWS Emulator, Floci and LocalEmu | Textract on real PDFs: only its response format is tested |
 | MCP and A2A, in-process and as separate services | Neptune itself: CI uses Gremlin Server |
 | DeepEval gate, canary promotion and rollback, on two local copies | ECS traffic shifting and Cognito sign-in |
+| AgentCore request format, both start commands over HTTP, and every deployment request against AWS's published API model | AgentCore itself: no agent has run there yet |
 | Real OpenSearch, Gremlin Server and Ontop, and the full Docker Compose stack, in CI | Load and cost at real scale |
 
 The `rules` model used offline matches keywords. Its perfect DeepEval score shows that the plumbing works, **not** that a language model answers well. Write your own golden questions and set `EVAL_JUDGE=bedrock` before trusting the scores.

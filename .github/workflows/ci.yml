@@ -74,8 +74,18 @@ jobs:
           for _ in $(seq 1 120); do curl -sf localhost:8000/readyz && exit 0; sleep 3; done
           exit 1
       - run: docker compose exec -T app python -m plm.evals.run --base-url http://localhost:8000
+      - name: Both AgentCore start commands, called over HTTP
+        run: docker compose exec -T app python - < infra/smoke_agentcore.py
       - if: failure()
         run: docker compose ps -a && docker compose logs --tail 50 seed app mcp ticket ontop gremlin
+  agentcore-image: # AgentCore runs ARM64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: docker buildx build --platform linux/arm64 --target agentcore --load -t core . && docker run --rm --platform linux/arm64 core python -c "import plm.agentcore.app, plm.servers.builder_mcp, platform; print(platform.machine())"
   terraform:
     runs-on: ubuntu-latest
     steps:

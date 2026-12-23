@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -139,6 +140,24 @@ class Release(M):
     keep_index_versions: int
 
 
+class Check(M):
+    ask: str
+    must_contain: list[str] = Field(min_length=1)
+
+
+class BuilderAgent(M):
+    description: str
+    instructions: str = Field(min_length=20)
+    model: str = "main"
+    tools: list[str] = Field(min_length=1)
+    tenant: str
+    groups: list[str] = Field(min_length=1)
+    max_iterations: int = Field(8, ge=1, le=25)
+    max_tokens: int = Field(1500, ge=100, le=8000)
+    timeout_seconds: int = Field(90, ge=10, le=600)
+    checks: list[Check] = Field(min_length=1)
+
+
 class Config(M):
     platform: Platform
     families: dict[str, Family]
@@ -148,6 +167,7 @@ class Config(M):
     models: dict[str, dict[str, dict]]
     tool_policy: ToolPolicy
     release: Release
+    agents: dict[str, BuilderAgent] = {}
 
     @model_validator(mode="after")
     def cross_check(self):
@@ -174,6 +194,15 @@ class Config(M):
         for name in ("rules", "bedrock"):
             if "embedding" not in self.models.get(name, {}):
                 errs.append(f"models.{name}.embedding is missing")
+        groups = {g for f in self.families.values() for g in f.groups}
+        for name, a in self.agents.items():
+            if name == "triage" or not re.fullmatch(r"[a-z][a-z0-9_]{0,29}", name):
+                errs.append(f"agent '{name}': use a-z, 0-9 and _ (30 at most), and not triage")
+            errs += [f"agent '{name}': tool '{t}' is not allowed for builder agents" for t in a.tools
+                     if t not in self.tool_policy.nodes["builder_agent"].tools or t in self.tool_policy.approvals]
+            errs += [f"agent '{name}': unknown group '{g}'" for g in a.groups if g not in groups]
+            if a.model not in self.models["bedrock"] or a.model == "embedding":
+                errs.append(f"agent '{name}': unknown model '{a.model}'")
         if errs:
             raise ValueError("; ".join(errs))
         return self
@@ -203,7 +232,7 @@ class Config(M):
 def load(root: Path | None = None) -> Config:
     base = (root or ROOT) / "config"
     data = {n: yaml.safe_load((base / f"{n}.yaml").read_text(encoding="utf-8"))
-            for n in ("platform", "families", "products", "cube", "quality", "models", "tool_policy", "release")}
+            for n in ("platform", "families", "products", "cube", "quality", "models", "tool_policy", "release", "agents")}
     p = data["platform"]
     for key, env in {"cloud": "PLM_CLOUD", "mode": "PLM_MODE", "region": "AWS_REGION", "lake_uri": "LAKE_URI",
                      "raw_uri": "RAW_URI", "database_url": "DATABASE_URL"}.items():

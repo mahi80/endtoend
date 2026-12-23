@@ -39,17 +39,45 @@ def from_alb(token: str) -> dict:
         c = jwt.decode(token, _alb_key(cfg().platform.region, h["kid"]), algorithms=["ES256"], options={"verify_aud": False})
     except jwt.PyJWTError as e:
         raise NotSignedIn(str(e)) from e
+    return _from_claims(c)
+
+
+@lru_cache
+def _jwks(issuer: str) -> jwt.PyJWKClient:
+    return jwt.PyJWKClient(f"{issuer}/.well-known/jwks.json", cache_keys=True)
+
+
+def from_id_token(token: str) -> dict:
+    """AgentCore: the caller is an AWS principal, and passes the signed-in person's Cognito ID token along."""
+    iss = os.environ["COGNITO_ISSUER"]
+    try:
+        c = jwt.decode(token, _jwks(iss).get_signing_key_from_jwt(token).key, algorithms=["RS256"], audience=os.environ["COGNITO_CLIENT_ID"], issuer=iss)
+    except jwt.PyJWTError as e:
+        raise NotSignedIn(str(e)) from e
+    if c.get("token_use") != "id":
+        raise NotSignedIn("send the ID token, not the access token")
+    return _from_claims(c)
+
+
+def _from_claims(c: dict) -> dict:
     roles = [r for r in ("support_lead", "support_engineer", "viewer") if r in str(c.get("custom:plm_role", "")).split(",")]
     if not roles or not c.get("custom:tenant"):
         raise NotSignedIn("your account has no PLM role or tenant")
     return {"id": c.get("email") or c["sub"], "role": roles[0], "tenant": c["custom:tenant"], "groups": [g for g in str(c.get("custom:plm_groups", "")).split(",") if g], "type": "human"}
 
 
+def eval_user(token: str | None, name: str | None) -> dict | None:
+    """The DeepEval gate has its own tenant, so it never touches real memory or tickets."""
+    ev = os.getenv("EVAL_TOKEN")
+    if ev and token and hmac.compare_digest(ev.encode(), token.encode()) and name in DEMO:
+        return {"id": name, "tenant": "eval", "type": "human", **DEMO[name]}
+    return None
+
+
 def person(headers, cookies) -> dict:
     if cfg().platform.mode == "cloud":
-        ev, given = os.getenv("EVAL_TOKEN"), headers.get("x-eval-token")
-        if ev and given and hmac.compare_digest(ev.encode(), given.encode()) and headers.get("x-user") in DEMO:
-            return {"id": headers["x-user"], "tenant": "eval", "type": "human", **DEMO[headers["x-user"]]}  # own tenant: never touches real memory or tickets
+        if e := eval_user(headers.get("x-eval-token"), headers.get("x-user")):
+            return e
         if not (t := headers.get("x-amzn-oidc-data")):
             raise NotSignedIn("sign in first")
         return from_alb(t)

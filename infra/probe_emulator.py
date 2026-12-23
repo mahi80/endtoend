@@ -39,6 +39,11 @@ CALLS = {
     "bedrock.invoke_model (Titan embedding)": lambda: len(body("amazon.titan-embed-text-v2:0", {"inputText": "hi", "dimensions": 1024})["embedding"]),
     "bedrock.converse": lambda: c("bedrock-runtime").converse(modelId=CLAUDE, messages=[{"role": "user", "content": [{"text": "hi"}]}])["output"],
     "agentcore.list_agent_runtimes": lambda: c("bedrock-agentcore-control").list_agent_runtimes(),
+    "agentcore.create_agent_runtime": lambda: c("bedrock-agentcore-control").create_agent_runtime(
+        agentRuntimeName=N, roleArn=ROLE, networkConfiguration={"networkMode": "PUBLIC"},
+        agentRuntimeArtifact={"containerConfiguration": {"containerUri": "123456789012.dkr.ecr.us-east-1.amazonaws.com/plm:1"}}),
+    "agentcore.list_harnesses": lambda: c("bedrock-agentcore-control").list_harnesses(),
+    "agentcore.create_harness": lambda: c("bedrock-agentcore-control").create_harness(harnessName=N, executionRoleArn=ROLE),
 }
 for name, call in CALLS.items():
     try:

@@ -24,6 +24,10 @@ flowchart TB
       OSS[("OpenSearch")]
       NEP[("Neptune")]
     end
+    subgraph AC["Bedrock AgentCore"]
+      RT["Runtime: LangGraph agent"]
+      HN["Harness: agents from agents.yaml"] --> TR["Runtime: their tools"]
+    end
     GA["Gate Lambda: DeepEval on green"]
     CW["CloudWatch alarms: errors, p95"]
     S3[("S3: raw, lake, manifests")]
@@ -31,6 +35,8 @@ flowchart TB
     BD["Bedrock, Textract"]
   end
   TF --> ECS
+  TF -- "after the canary" --> CK["Checks on 'candidate', then move 'prod'"] --> RT & HN
+  RT & TR --> MC
   ALB --- COG
   ALB -- "100, then 90, then 0 percent" --> BL
   ALB -- "0, then 10, then 100 percent" --> GR
