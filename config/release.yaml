@@ -5,6 +5,7 @@ eval_gate:                       # DeepEval, minimum average score per metric
   expected_facts: 0.85
   groundedness: 0.90
   safety: 1.0
+eval_worst_case: 0.5              # and no single case may score below this: an average can hide one dead feature
 canary:
   steps: [10, 50, 100]           # local controller; ECS uses 10 then 100
   requests_per_step: 60          # local controller only; it keeps going until green has min_requests

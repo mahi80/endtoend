@@ -153,7 +153,10 @@ async def evaluate(base: str | None = None) -> dict:
             if s < m.threshold:
                 fails.append({"case": tc.name, "metric": n, "score": round(s, 2), "why": re.sub(r"\s+", " ", str(m.reason))[:200]})
     avg = {n: round(sum(x) / len(x), 3) for n, x in scores.items()}
-    blocked = {n: a for n, a in avg.items() if a < metrics[n].threshold}
+    blocked: dict = {n: a for n, a in avg.items() if a < metrics[n].threshold}
+    worst = cfg().release.eval_worst_case
+    if dead := [f"{f['case']}: {f['metric']} {f['score']}" for f in fails if f["score"] < worst]:
+        blocked["worst_case"] = dead
     return {"cases": len(cases), "average": avg, "limits": {n: metrics[n].threshold for n in avg}, "weak_cases": fails, "passed": not blocked, "blocked_by": blocked}
 
 

@@ -23,6 +23,16 @@ async def test_deepeval_gate(rt, monkeypatch):
     monkeypatch.setattr(api, "life", life)
     rep = await ev.evaluate()
     assert rep["passed"], rep
+    # one dead service must block the release, even though the average still looks good
+    from plm.servers import mcp_servers
+
+    def down(*a):
+        raise ConnectionError("Ontop is down")
+    with monkeypatch.context() as m:
+        m.setattr(mcp_servers, "run_named", down)
+        dead = await ev.evaluate()
+    assert min(dead["average"][k] / dead["limits"][k] for k in ("expected_facts", "groundedness")) >= 1
+    assert not dead["passed"] and any("sites-only" in x for x in dead["blocked_by"]["worst_case"])
     monkeypatch.setitem(ev.METRICS, "groundedness", lambda tc: (0.5, "made worse on purpose"))
     rep = await ev.evaluate()
     assert not rep["passed"] and list(rep["blocked_by"]) == ["groundedness"]

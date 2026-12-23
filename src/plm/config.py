@@ -133,6 +133,7 @@ class Rollback(M):
 
 class Release(M):
     eval_gate: dict[str, float]
+    eval_worst_case: float
     canary: Canary
     rollback_if: Rollback
     keep_index_versions: int
