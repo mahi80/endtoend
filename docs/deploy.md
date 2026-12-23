@@ -14,7 +14,7 @@
    cd infra/aws
    terraform init -backend-config=bucket=<state bucket> -backend-config=key=plm-triage/dev.tfstate -backend-config=region=<region>
    terraform apply -target=aws_iam_role_policy_attachment.github -target=aws_ecr_repository.app \
-     -var image=none -var release_id=none -var certificate_arn=<arn> -var public_host=<host>
+     -var image=none -var ontop_image=none -var release_id=none -var certificate_arn=<arn> -var public_host=<host>
    terraform output github_role      # this is AWS_ROLE_ARN
    ```
 

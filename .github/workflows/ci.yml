@@ -57,11 +57,25 @@ jobs:
       - name: Create the tables Ontop maps, then start Ontop
         run: |
           python -m plm.synth && python -m plm.lake.pipeline > /dev/null && python -m plm.release.index_manager dev > /dev/null
-          docker compose up -d --no-deps ontop
-          for _ in $(seq 1 60); do curl -sf -o /dev/null "$ONTOP_URL?query=ASK%7B%7D" && break; sleep 2; done
+          docker compose up -d --build --no-deps ontop
+          for _ in $(seq 1 60); do curl -sf -o /dev/null -H 'accept: application/sparql-results+json' "$ONTOP_URL?query=ASK%7B%3Fs%20%3Fp%20%3Fo%7D" && exit 0; sleep 2; done
+          docker compose logs --tail 60 ontop; exit 1
       - run: pytest -q tests/test_live.py -rs
       - if: failure()
         run: docker compose logs --tail 60 ontop gremlin opensearch
+  compose: # the whole local stack starts, passes DeepEval through the real services, and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Wait for the app
+        run: |
+          for _ in $(seq 1 120); do curl -sf localhost:8000/readyz && exit 0; sleep 3; done
+          exit 1
+      - run: docker compose exec -T app python -m plm.evals.run --base-url http://localhost:8000
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 50 seed app mcp ticket ontop gremlin
   terraform:
     runs-on: ubuntu-latest
     steps:

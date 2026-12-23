@@ -218,28 +218,18 @@ resource "aws_ecs_task_definition" "ontop" {
   cpu                      = 512
   memory                   = 2048
   execution_role_arn       = aws_iam_role.execution.arn
-  volume { name = "cfg" }
-  container_definitions = jsonencode([
-    { # copies the mapping files out of our image, so app and mapping always have the same version
-      name = "files", image = var.image, essential = false, user = "0"
-      command          = ["sh", "-c", "cp /app/ontology/plm.* /cfg/ && chmod -R a+r /cfg"]
-      mountPoints      = [{ sourceVolume = "cfg", containerPath = "/cfg" }]
-      logConfiguration = local.logs["ontop"]
-    },
-    {
-      name         = "ontop", image = var.ontop_image, essential = true
-      dependsOn    = [{ containerName = "files", condition = "SUCCESS" }]
-      portMappings = [{ containerPort = 8080 }]
-      environment = [
-        { name = "ONTOP_ONTOLOGY_FILE", value = "/cfg/plm.ttl" }, { name = "ONTOP_MAPPING_FILE", value = "/cfg/plm.obda" },
-        { name = "ONTOP_DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/plm?sslmode=require" },
-        { name = "ONTOP_DB_DRIVER", value = "org.postgresql.Driver" }, { name = "ONTOP_DB_USER", value = "plm" }
-      ]
-      secrets          = [{ name = "ONTOP_DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.app.arn}:DB_PASSWORD::" }]
-      mountPoints      = [{ sourceVolume = "cfg", containerPath = "/cfg", readOnly = true }]
-      logConfiguration = local.logs["ontop"]
-    }
-  ])
+  container_definitions = jsonencode([{
+    name         = "ontop"
+    image        = var.ontop_image
+    essential    = true
+    portMappings = [{ containerPort = 8080 }]
+    environment = [
+      { name = "ONTOP_DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/plm?sslmode=require" },
+      { name = "ONTOP_DB_USER", value = "plm" }
+    ]
+    secrets          = [{ name = "ONTOP_DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.app.arn}:DB_PASSWORD::" }]
+    logConfiguration = local.logs["ontop"]
+  }])
 }
 
 resource "aws_ecs_service" "ontop" {

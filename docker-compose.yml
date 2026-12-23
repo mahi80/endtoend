@@ -39,17 +39,14 @@ services:
     healthcheck: { test: ["CMD-SHELL", "curl -sf localhost:9200/_cluster/health"], interval: 5s, retries: 40 }
   gremlin:
     image: tinkerpop/gremlin-server:3.7.3
+    volumes: ["./docker/gremlin.properties:/opt/gremlin-server/conf/tinkergraph-empty.properties:ro"]
     ports: ["8182:8182"]
   ontop:
-    image: ontop/ontop:5.3.0
+    build: { context: ., dockerfile: docker/ontop.Dockerfile }
     environment:
-      ONTOP_ONTOLOGY_FILE: /cfg/plm.ttl
-      ONTOP_MAPPING_FILE: /cfg/plm.obda
       ONTOP_DB_URL: jdbc:postgresql://db:5432/plm
-      ONTOP_DB_DRIVER: org.postgresql.Driver
       ONTOP_DB_USER: plm
       ONTOP_DB_PASSWORD: plm
-    volumes: ["./ontology:/cfg:ro"]
     ports: ["8080:8080"]
     depends_on: { seed: { condition: service_completed_successfully } }
   jaeger:

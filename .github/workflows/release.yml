@@ -36,18 +36,22 @@ jobs:
           tags: ${{ steps.ecr.outputs.registry }}/plm-triage:${{ env.RELEASE_ID }}
           provenance: true
           sbom: true
+      - name: Build and push Ontop with our mapping
+        id: ontop
+        uses: docker/build-push-action@v6
+        with: { context: ., file: docker/ontop.Dockerfile, push: true, tags: "${{ steps.ecr.outputs.registry }}/plm-triage:ontop-${{ env.RELEASE_ID }}" }
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image
-        run: cosign sign --yes "$REPO@$DIGEST"
-        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}" }
+        run: cosign sign --yes "$REPO@$DIGEST" "$REPO@$ONTOP"
+        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}", ONTOP: "${{ steps.ontop.outputs.digest }}" }
       - uses: hashicorp/setup-terraform@v3
         with: { terraform_wrapper: false }
       - name: Update data stores and the job task (no user traffic is touched)
         working-directory: infra/aws
-        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}" }
+        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}", ONTOP: "${{ steps.ontop.outputs.digest }}" }
         run: |
-          echo "TF_VAR_image=$REPO@$DIGEST" >> "$GITHUB_ENV"
-          export TF_VAR_image="$REPO@$DIGEST"
+          { echo "TF_VAR_image=$REPO@$DIGEST"; echo "TF_VAR_ontop_image=$REPO@$ONTOP"; } >> "$GITHUB_ENV"
+          export TF_VAR_image="$REPO@$DIGEST" TF_VAR_ontop_image="$REPO@$ONTOP"
           terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=plm-triage/${{ inputs.env }}.tfstate" -backend-config="region=$AWS_REGION"
           terraform apply -auto-approve -target=aws_ecs_task_definition.job -target=aws_neptune_cluster_instance.main -target=aws_iam_role_policy.task -target=aws_iam_role_policy.execution -target=aws_iam_role_policy_attachment.execution -target=aws_route_table_association.private
       - name: Build the lake and the new indexes, and check search quality
