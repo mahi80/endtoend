@@ -1,0 +1,71 @@
+name: ci
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: plm, POSTGRES_PASSWORD: plm, POSTGRES_DB: plm_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U plm" --health-interval 3s --health-retries 20
+      aws:
+        image: floci/floci:latest
+        ports: ["4566:4566"]
+    env:
+      AWS_ENDPOINT_URL: http://localhost:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      DATABASE_URL: postgresql://plm:plm@localhost:5432/plm_test
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]" python-hcl2
+      - name: Lint and check config
+        run: ruff check . && python -m plm.config && python infra/check_tf.py
+      - name: Tests (includes the DeepEval gate)
+        run: pytest -q
+      - name: DeepEval report
+        env: { AWS_ENDPOINT_URL: "" }
+        run: python -m plm.synth && python -m plm.lake.pipeline > /dev/null && python -m plm.release.index_manager dev > /dev/null && python -m plm.evals.run --out eval-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: eval-report, path: eval-report.json, if-no-files-found: ignore }
+  engines: # real OpenSearch, Gremlin Server and Ontop must agree with the PostgreSQL stand-ins
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TEST_DATABASE_URL: postgresql://plm:plm@localhost:5432/plm
+      DATABASE_URL: postgresql://plm:plm@localhost:5432/plm
+      OPENSEARCH_URL: http://localhost:9200
+      GREMLIN_URL: ws://localhost:8182/gremlin
+      ONTOP_URL: http://localhost:8080/sparql
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: docker compose up -d --wait db opensearch && docker compose up -d gremlin
+      - name: Create the tables Ontop maps, then start Ontop
+        run: |
+          python -m plm.synth && python -m plm.lake.pipeline > /dev/null && python -m plm.release.index_manager dev > /dev/null
+          docker compose up -d --no-deps ontop
+          for _ in $(seq 1 60); do curl -sf -o /dev/null "$ONTOP_URL?query=ASK%7B%7D" && break; sleep 2; done
+      - run: pytest -q tests/test_live.py -rs
+      - if: failure()
+        run: docker compose logs --tail 60 ontop gremlin opensearch
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -backend=false && terraform validate
+        working-directory: infra/aws

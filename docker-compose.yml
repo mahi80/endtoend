@@ -1,0 +1,82 @@
+# Full local stack. Start: docker compose up --build   Then open http://localhost:8000
+# Emulator: Floci by default. LocalEmu: EMULATOR_IMAGE=... (see docs/local-aws.md)
+x-app: &app
+  build: .
+  image: plm-triage:local
+  environment: &env
+    PLM_MODE: local
+    DATABASE_URL: postgresql://plm:plm@db:5432/plm
+    AWS_ENDPOINT_URL: http://aws:4566
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_REGION: us-east-1
+    RAW_URI: s3://plm-lake/raw
+    LAKE_URI: s3://plm-lake/lake
+    OPENSEARCH_URL: http://opensearch:9200
+    GREMLIN_URL: ws://gremlin:8182/gremlin
+    ONTOP_URL: http://ontop:8080/sparql
+    MCP_URL: http://mcp:8000
+    TICKET_AGENT_URL: http://ticket:9000
+    INGEST_QUEUE_URL: http://aws:4566/000000000000/plm-ingest
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    TOOL_TOKEN_KEY: local-only-key-change-me-0123456789abcdef
+  volumes: [releases:/app/data/releases]
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: plm, POSTGRES_PASSWORD: plm, POSTGRES_DB: plm }
+    ports: ["5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U plm"], interval: 3s, retries: 30 }
+  aws:
+    image: ${EMULATOR_IMAGE:-floci/floci:latest}
+    ports: ["4566:4566"]
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    environment: { discovery.type: single-node, DISABLE_SECURITY_PLUGIN: "true", OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m" }
+    ports: ["9200:9200"]
+    healthcheck: { test: ["CMD-SHELL", "curl -sf localhost:9200/_cluster/health"], interval: 5s, retries: 40 }
+  gremlin:
+    image: tinkerpop/gremlin-server:3.7.3
+    ports: ["8182:8182"]
+  ontop:
+    image: ontop/ontop:5.3.0
+    environment:
+      ONTOP_ONTOLOGY_FILE: /cfg/plm.ttl
+      ONTOP_MAPPING_FILE: /cfg/plm.obda
+      ONTOP_DB_URL: jdbc:postgresql://db:5432/plm
+      ONTOP_DB_DRIVER: org.postgresql.Driver
+      ONTOP_DB_USER: plm
+      ONTOP_DB_PASSWORD: plm
+    volumes: ["./ontology:/cfg:ro"]
+    ports: ["8080:8080"]
+    depends_on: { seed: { condition: service_completed_successfully } }
+  jaeger:
+    image: jaegertracing/all-in-one:1.67.0
+    ports: ["16686:16686"]
+
+  seed: # made-up documents -> S3 -> lake -> indexes
+    <<: *app
+    user: root
+    command: ["sh", "-c", "python -m plm.synth && python -m plm.ingest.bootstrap --upload && python -m plm.lake.pipeline && python -m plm.release.index_manager dev && chown -R 10001 /app/data"]
+    depends_on: { db: { condition: service_healthy }, opensearch: { condition: service_healthy }, aws: { condition: service_started }, gremlin: { condition: service_started } }
+  mcp:
+    <<: *app
+    command: ["uvicorn", "--factory", "plm.servers.mcp_servers:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on: { seed: { condition: service_completed_successfully } }
+  ticket:
+    <<: *app
+    environment: { <<: *env, TICKET_AGENT_PUBLIC_URL: "http://ticket:9000/" }
+    command: ["uvicorn", "--factory", "plm.servers.ticket_agent:app", "--host", "0.0.0.0", "--port", "9000"]
+    depends_on: { mcp: { condition: service_started } }
+  worker:
+    <<: *app
+    command: ["python", "-m", "plm.ingest.worker"]
+    depends_on: { seed: { condition: service_completed_successfully } }
+  app:
+    <<: *app
+    ports: ["8000:8000"]
+    depends_on: { ticket: { condition: service_started }, ontop: { condition: service_started } }
+
+volumes: { db: {}, releases: {} }

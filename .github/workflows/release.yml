@@ -1,0 +1,71 @@
+name: release
+# Started by hand. The GitHub environment holds the approval step and the settings.
+on:
+  workflow_dispatch:
+    inputs:
+      env: { type: choice, options: [dev, prod], default: dev, description: Environment }
+permissions: { contents: read, id-token: write }
+concurrency: { group: "release-${{ inputs.env }}", cancel-in-progress: false }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.env }}
+    timeout-minutes: 150
+    env:
+      RELEASE_ID: r${{ github.run_number }}-${{ github.run_attempt }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_VAR_env: ${{ inputs.env }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_release_id: r${{ github.run_number }}-${{ github.run_attempt }}
+      TF_VAR_certificate_arn: ${{ vars.CERTIFICATE_ARN }}
+      TF_VAR_public_host: ${{ vars.PUBLIC_HOST }}
+      TF_VAR_github_repo: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}", role-duration-seconds: 10800 }
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push the image
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/plm-triage:${{ env.RELEASE_ID }}
+          provenance: true
+          sbom: true
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image
+        run: cosign sign --yes "$REPO@$DIGEST"
+        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}" }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      - name: Update data stores and the job task (no user traffic is touched)
+        working-directory: infra/aws
+        env: { REPO: "${{ steps.ecr.outputs.registry }}/plm-triage", DIGEST: "${{ steps.image.outputs.digest }}" }
+        run: |
+          echo "TF_VAR_image=$REPO@$DIGEST" >> "$GITHUB_ENV"
+          export TF_VAR_image="$REPO@$DIGEST"
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=plm-triage/${{ inputs.env }}.tfstate" -backend-config="region=$AWS_REGION"
+          terraform apply -auto-approve -target=aws_ecs_task_definition.job -target=aws_neptune_cluster_instance.main -target=aws_iam_role_policy.task -target=aws_iam_role_policy.execution -target=aws_iam_role_policy_attachment.execution -target=aws_route_table_association.private
+      - name: Build the lake and the new indexes, and check search quality
+        working-directory: infra/aws
+        run: |
+          CLUSTER=$(terraform output -raw cluster); TASK=$(terraform output -raw job_task); NET=$(terraform output -raw job_network)
+          job() {
+            arn=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK" --launch-type FARGATE --network-configuration "$NET" --overrides "$1" --query 'tasks[0].taskArn' --output text)
+            for _ in $(seq 1 120); do
+              s=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$arn" --query 'tasks[0].[lastStatus,containers[0].exitCode]' --output text)
+              case "$s" in STOPPED*0) return 0 ;; STOPPED*) echo "job failed: $s"; return 1 ;; esac
+              sleep 15
+            done
+            echo "job took too long"; return 1
+          }
+          job '{"containerOverrides":[{"name":"job","command":["python","-m","plm.lake.pipeline"]}]}'
+          job '{"containerOverrides":[{"name":"job","command":["python","-m","plm.release.index_manager","'"$RELEASE_ID"'"]}]}'
+      - name: Deploy green, run DeepEval on it, then canary 10% to 100%
+        # ECS does this. Terraform waits, and fails here if ECS rolled back.
+        working-directory: infra/aws
+        run: terraform apply -auto-approve

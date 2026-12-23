@@ -1,0 +1,9 @@
+# Pinned model ids. Changing one is a release: it goes through the eval gate and canary.
+# Check the ids that are enabled in your own Bedrock account and region before deploying.
+rules:
+  embedding: { id: hashed-words-v1, dim: 512 }
+bedrock:
+  small:     { id: us.anthropic.claude-haiku-4-5-20251001-v1:0, max_tokens: 600 }    # intents
+  main:      { id: us.anthropic.claude-sonnet-4-5-20250929-v1:0, max_tokens: 1500 }  # final answer
+  judge:     { id: us.amazon.nova-pro-v1:0, max_tokens: 600 }                        # different vendor: a model never grades itself
+  embedding: { id: amazon.titan-embed-text-v2:0, dim: 1024 }

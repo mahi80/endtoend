@@ -1,0 +1,16 @@
+# CubeRAG: every chunk sits in a cell (product x doc_type x release).
+dimensions: [product, doc_type, release]
+top_k: 6
+rrf_k: 60
+min_hits: 3                      # fewer hits than this -> roll up to a wider cell
+roll_up: [release, product]      # dimensions dropped, in this order
+slices:                          # which doc types each question type looks at first
+  fix: [troubleshooting, task]
+  how_to: [task, concept]
+  fact: [reference, concept]
+routing:                         # cross-product search, set by the client; changes need no re-index
+  nx:         { also_search: { teamcenter: 0.6, designcenter: 0.4 } }
+  teamcenter: { also_search: { nx: 0.5, polarion: 0.3 } }
+  polarion:   { also_search: { teamcenter: 0.4 } }
+filters:                         # optional, per family
+  mendix: { exclude_books: ["Mendix Studio Archive Guide"] }

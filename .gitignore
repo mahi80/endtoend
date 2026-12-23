@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.deepeval/
+data/
+.env
+infra/aws/.terraform/
+infra/aws/.build/
+*.tfstate*
+*.tfvars
+eval-report.json

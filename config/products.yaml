@@ -1,0 +1,101 @@
+# One row per product. Add a row to add a product; no code change needed.
+- {id: nx-core, name: NX Core, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-studio, name: NX Studio, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-integration, name: NX Integration, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-reporting, name: NX Reporting, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-viewer, name: NX Viewer, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-automation, name: NX Automation, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-admin, name: NX Admin, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-exchange, name: NX Exchange, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-analytics, name: NX Analytics, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: nx-mobile, name: NX Mobile, family: nx, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-core, name: Teamcenter Core, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-studio, name: Teamcenter Studio, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-integration, name: Teamcenter Integration, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-reporting, name: Teamcenter Reporting, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-viewer, name: Teamcenter Viewer, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-automation, name: Teamcenter Automation, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-admin, name: Teamcenter Admin, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-exchange, name: Teamcenter Exchange, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-analytics, name: Teamcenter Analytics, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: teamcenter-mobile, name: Teamcenter Mobile, family: teamcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-core, name: Polarion Core, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-studio, name: Polarion Studio, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-integration, name: Polarion Integration, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-reporting, name: Polarion Reporting, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-viewer, name: Polarion Viewer, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-automation, name: Polarion Automation, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-admin, name: Polarion Admin, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-exchange, name: Polarion Exchange, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-analytics, name: Polarion Analytics, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: polarion-mobile, name: Polarion Mobile, family: polarion, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-core, name: Opcenter Core, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-studio, name: Opcenter Studio, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-integration, name: Opcenter Integration, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-reporting, name: Opcenter Reporting, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-viewer, name: Opcenter Viewer, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-automation, name: Opcenter Automation, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-admin, name: Opcenter Admin, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-exchange, name: Opcenter Exchange, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-analytics, name: Opcenter Analytics, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: opcenter-mobile, name: Opcenter Mobile, family: opcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-core, name: Simcenter Core, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-studio, name: Simcenter Studio, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-integration, name: Simcenter Integration, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-reporting, name: Simcenter Reporting, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-viewer, name: Simcenter Viewer, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-automation, name: Simcenter Automation, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-admin, name: Simcenter Admin, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-exchange, name: Simcenter Exchange, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-analytics, name: Simcenter Analytics, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: simcenter-mobile, name: Simcenter Mobile, family: simcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-core, name: Tecnomatix Core, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-studio, name: Tecnomatix Studio, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-integration, name: Tecnomatix Integration, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-reporting, name: Tecnomatix Reporting, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-viewer, name: Tecnomatix Viewer, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-automation, name: Tecnomatix Automation, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-admin, name: Tecnomatix Admin, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-exchange, name: Tecnomatix Exchange, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-analytics, name: Tecnomatix Analytics, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: tecnomatix-mobile, name: Tecnomatix Mobile, family: tecnomatix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-core, name: Solid Edge Core, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-studio, name: Solid Edge Studio, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-integration, name: Solid Edge Integration, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-reporting, name: Solid Edge Reporting, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-viewer, name: Solid Edge Viewer, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-automation, name: Solid Edge Automation, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-admin, name: Solid Edge Admin, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-exchange, name: Solid Edge Exchange, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-analytics, name: Solid Edge Analytics, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: solidedge-mobile, name: Solid Edge Mobile, family: solidedge, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-core, name: Designcenter Core, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-studio, name: Designcenter Studio, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-integration, name: Designcenter Integration, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-reporting, name: Designcenter Reporting, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-viewer, name: Designcenter Viewer, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-automation, name: Designcenter Automation, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-admin, name: Designcenter Admin, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-exchange, name: Designcenter Exchange, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-analytics, name: Designcenter Analytics, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: designcenter-mobile, name: Designcenter Mobile, family: designcenter, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-core, name: Capital Core, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-studio, name: Capital Studio, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-integration, name: Capital Integration, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-reporting, name: Capital Reporting, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-viewer, name: Capital Viewer, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-automation, name: Capital Automation, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-admin, name: Capital Admin, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-exchange, name: Capital Exchange, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-analytics, name: Capital Analytics, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: capital-mobile, name: Capital Mobile, family: capital, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-core, name: Mendix Core, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-studio, name: Mendix Studio, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-integration, name: Mendix Integration, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-reporting, name: Mendix Reporting, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-viewer, name: Mendix Viewer, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-automation, name: Mendix Automation, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-admin, name: Mendix Admin, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-exchange, name: Mendix Exchange, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-analytics, name: Mendix Analytics, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}
+- {id: mendix-mobile, name: Mendix Mobile, family: mendix, releases: ['2312', '2406'], languages: [en], enabled: true}

@@ -1,0 +1,47 @@
+{
+  "Comment": "Nightly: check config, rebuild the lake, sync the live indexes. Any failure sends an alert; the live indexes keep serving.",
+  "StartAt": "CheckConfig",
+  "States": {
+    "CheckConfig": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}", "TaskDefinition": "${task}", "LaunchType": "FARGATE",
+        "NetworkConfiguration": { "AwsvpcConfiguration": { "Subnets": ${subnets}, "SecurityGroups": ["${sg}"], "AssignPublicIp": "DISABLED" } },
+        "Overrides": { "ContainerOverrides": [{ "Name": "job", "Command": ["python", "-m", "plm.config"] }] }
+      },
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Next": "Alert" }],
+      "Next": "Lake"
+    },
+    "Lake": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}", "TaskDefinition": "${task}", "LaunchType": "FARGATE",
+        "NetworkConfiguration": { "AwsvpcConfiguration": { "Subnets": ${subnets}, "SecurityGroups": ["${sg}"], "AssignPublicIp": "DISABLED" } },
+        "Overrides": { "ContainerOverrides": [{ "Name": "job", "Command": ["python", "-m", "plm.lake.pipeline"] }] }
+      },
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 60, "MaxAttempts": 1 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Next": "Alert" }],
+      "Next": "Indexes"
+    },
+    "Indexes": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}", "TaskDefinition": "${task}", "LaunchType": "FARGATE",
+        "NetworkConfiguration": { "AwsvpcConfiguration": { "Subnets": ${subnets}, "SecurityGroups": ["${sg}"], "AssignPublicIp": "DISABLED" } },
+        "Overrides": { "ContainerOverrides": [{ "Name": "job", "Command": ["python", "-m", "plm.release.index_manager", "${release}"] }] }
+      },
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Next": "Alert" }],
+      "End": true
+    },
+    "Alert": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": { "TopicArn": "${topic}", "Subject": "PLM nightly run failed", "Message.$": "States.JsonToString($)" },
+      "Next": "Failed"
+    },
+    "Failed": { "Type": "Fail", "Error": "NightlyFailed" }
+  }
+}

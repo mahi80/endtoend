@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/plm#>
+SELECT DISTINCT ?release WHERE {
+  ?p :productId "$$product$$" ; :hasRelease ?r .
+  ?r :releaseName ?release .
+} ORDER BY ?release

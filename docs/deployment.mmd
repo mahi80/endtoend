@@ -1,0 +1,47 @@
+flowchart TB
+  subgraph GH["GitHub Actions"]
+    PR["Pull request: tests, DeepEval, config, Terraform"] --> MG["Release started by hand, approval on the environment"]
+    MG --> BI["Build, SBOM, sign image"] --> IX["Job: lake, new index version, recall check"] --> TF["Terraform apply"]
+  end
+  BI --> ECR[("ECR")]
+  subgraph AWS["AWS account"]
+    COG["Cognito sign-in"]
+    subgraph PUB["Public subnets"]
+      ALB["Load balancer: 443 users, 8443 test"]
+    end
+    subgraph PRI["Private subnets, two zones"]
+      subgraph ECS["ECS Fargate"]
+        BL["app BLUE, index v1"]
+        GR["app GREEN, index v2"]
+        A2["a2a"]
+        MC["mcp x2"]
+        TI["ticket agent x2"]
+        WO["worker"]
+        OT["Ontop"]
+        JO["jobs"]
+      end
+      RDS[("RDS PostgreSQL")]
+      OSS[("OpenSearch")]
+      NEP[("Neptune")]
+    end
+    GA["Gate Lambda: DeepEval on green"]
+    CW["CloudWatch alarms: errors, p95"]
+    S3[("S3: raw, lake, manifests")]
+    SF["Scheduler and Step Functions, nightly"]
+    BD["Bedrock, Textract"]
+  end
+  TF --> ECS
+  ALB --- COG
+  ALB -- "100, then 90, then 0 percent" --> BL
+  ALB -- "0, then 10, then 100 percent" --> GR
+  ALB -- "8443" --> GR
+  GA -- "pass or roll back" --> GR
+  CW -- "roll back" --> GR
+  ALB --> A2
+  BL & GR --> MC & TI
+  MC --> OSS & NEP & OT & RDS
+  OT --> RDS
+  S3 --> WO
+  SF --> JO
+  JO --> S3
+  BL & GR --> BD

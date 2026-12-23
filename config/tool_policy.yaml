@@ -1,0 +1,15 @@
+# Default is deny. A call must pass ALL of: node, role, call limit, approval.
+# Checked in the graph node AND again inside the MCP server.
+nodes:
+  log_agent:      { tools: [lookup_error],               max_calls: 2 }
+  docs_agent:     { tools: [search_docs, get_topic],     max_calls: 4 }
+  graph_agent:    { tools: [impact_of],                  max_calls: 2 }
+  ontology_agent: { tools: [run_named_query],            max_calls: 3 }
+  ticket_agent:   { tools: [draft_ticket, create_ticket], max_calls: 2 }
+roles:
+  viewer:           [lookup_error, search_docs, get_topic]
+  support_engineer: [lookup_error, search_docs, get_topic, impact_of, run_named_query, draft_ticket, create_ticket]
+  support_lead:     [lookup_error, search_docs, get_topic, impact_of, run_named_query, draft_ticket, create_ticket]
+approvals:
+  create_ticket: { approver_roles: [support_lead], humans_only: true, allow_self_approval: false }
+token_ttl_seconds: 120

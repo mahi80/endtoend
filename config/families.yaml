@@ -1,0 +1,82 @@
+# One search index per family. A chunking change rebuilds that family only.
+# groups: who may see this family's content.
+nx:
+  index: plm-nx
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+teamcenter:
+  index: plm-teamcenter
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+polarion:
+  index: plm-polarion
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+opcenter:
+  index: plm-opcenter
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+simcenter:
+  index: plm-simcenter
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+tecnomatix:
+  index: plm-tecnomatix
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+solidedge:
+  index: plm-solidedge
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+designcenter:
+  index: plm-designcenter
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support
+capital:
+  index: plm-capital
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support-restricted
+mendix:
+  index: plm-mendix
+  chunking:
+    max_words: 300
+    task: keep_steps
+    table: keep_whole
+  groups:
+  - plm-support

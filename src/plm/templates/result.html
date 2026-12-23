@@ -1,0 +1,21 @@
+<section class="card">
+{% set w = v.waiting_for %}
+{% if w and w.type == 'approval' %}
+  <h2>Ticket waiting for approval</h2><p><strong>{{ w.draft.title }}</strong></p><pre>{{ w.draft.body }}</pre>
+  {% if u.role == 'support_lead' and u.id %}<form hx-post="/ui/threads/{{ v.thread_id }}/resume" hx-target="#out" class="row"><button name="approved" value="yes">Create ticket</button><button class="alt" name="approved" value="no">Don't create it</button></form>
+  {% else %}<p class="warn">A support lead has to approve this. Switch the demo user to ravi to do it.</p>{% endif %}
+{% elif w %}
+  <h2>One question first</h2><form hx-post="/ui/threads/{{ v.thread_id }}/resume" hx-target="#out"><label for="t">{{ w.question }}</label><input id="t" name="text" required style="margin-bottom:12px"><button>Send</button></form>
+{% else %}
+  <h2>Answer</h2>{{ v.answer | md }}
+  {% if v.evidence %}<p class="soft">{% for e in v.evidence %}[{{ e.n }}] {{ e.heading }} ({{ e.source }}){{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if v.judge %}<p class="soft">Supported by sources: {{ (v.judge.score * 100) | round | int }}%</p>{% endif %}
+{% endif %}
+</section>
+<details class="card"><summary><strong>Time travel</strong> <span class="soft">({{ steps | length }} saved steps)</span></summary>
+<p class="soft">Run again from any step, or change the release just before planning and compare. The original history is kept.</p>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Next</th><th>Finished tasks</th><th></th></tr></thead><tbody>
+{% for s in steps %}<tr><td>{{ s.step }}{{ ' (branch)' if s.source in ('update', 'fork') }}</td><td>{{ s.next | join(', ') or 'end' }}</td><td>{{ s.done | join(', ') }}</td><td>
+{% if s.next and s.next[0] != '__start__' %}<form class="row" hx-post="/ui/threads/{{ v.thread_id }}/fork" hx-target="#out"><input type="hidden" name="checkpoint_id" value="{{ s.checkpoint_id }}">
+{% if s.next == ['plan'] %}<select name="release" aria-label="Release" style="width:auto"><option value="">same release</option><option>2312</option><option>2406</option></select>{% endif %}<button class="alt">Run from here</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></details>

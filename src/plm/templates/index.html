@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLM triage</title>
+<script src="/static/htmx.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f8,#12181b);--card:light-dark(#fff,#1b2327);--ink:light-dark(#17252b,#e4ebee);--soft:light-dark(#54656d,#9fb0b8);--line:light-dark(#d5dde1,#33414a);--go:light-dark(#00646e,#4cc3cf);--goink:light-dark(#fff,#0b1a1d);--warn:light-dark(#8a4b00,#f0b35a)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0 0 10px}main{max-width:1180px;margin:0 auto;padding:22px 24px;display:grid;gap:22px;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;margin:0 0 5px}textarea,select,input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px}
+textarea{resize:vertical;margin-bottom:14px}#log{font:13px/1.5 ui-monospace,monospace}
+button{font:inherit;font-weight:600;border:1px solid var(--go);background:var(--go);color:var(--goink);border-radius:6px;padding:8px 15px;cursor:pointer}button.alt{background:none;color:var(--go)}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}.card+.card{margin-top:16px}.soft{color:var(--soft);font-size:14px}.warn,.err{color:var(--warn);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:12px;border-radius:6px;max-height:260px;overflow:auto;font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.htmx-request .busy{display:inline}.busy{display:none}sup{color:var(--go);font-weight:600}
+</style></head><body>
+<header><h1>PLM triage</h1>
+{% if users %}<form hx-post="/ui/user" hx-trigger="change" class="row" style="align-items:center"><label for="user" style="margin:0">Demo user</label><select id="user" name="user" style="width:auto">
+{% for n, d in users.items() %}<option value="{{ n }}" {{ 'selected' if n == u.id }}>{{ n }} ({{ d.role.replace('_', ' ') }})</option>{% endfor %}</select></form>{% else %}<span>{{ u.id }}</span>{% endif %}
+<span class="soft">Release {{ release }}</span></header>
+<main><div>
+<form class="card" hx-post="/ui/ask" hx-target="#out" hx-disabled-elt="find button">
+<label for="q">Question</label><textarea id="q" name="query" rows="6" required>NX Integration 2312 crashes after our Teamcenter upgrade. What is the fix, what else is affected, which sites run this version, and raise a ticket.</textarea>
+<label for="log">Log</label><textarea id="log" name="log" rows="5">2026-12-20 09:14:02 INFO  session opened
+2026-12-20 09:14:05 ERROR NX-301 handshake with server failed</textarea>
+<button>Ask</button> <span class="busy soft">Working…</span></form>
+{% if queue %}<section class="card"><h2>Waiting for your approval</h2>{% for t in queue %}<p><button class="alt" hx-get="/ui/threads/{{ t.id }}" hx-target="#out">{{ t.title }}</button><br><span class="soft">from {{ t.owner }} ({{ t.channel }})</span></p>{% endfor %}</section>{% endif %}
+</div><div id="out" aria-live="polite"><p class="soft">Ask a question. The answer, its sources and every step will show here.</p></div></main></body></html>

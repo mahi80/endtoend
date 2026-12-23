@@ -1,0 +1,16 @@
+@prefix : <http://example.org/plm#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.org/plm> a owl:Ontology .
+:Site a owl:Class . :Product a owl:Class . :Release a owl:Class . :Installation a owl:Class .
+:atSite a owl:ObjectProperty ; rdfs:domain :Installation ; rdfs:range :Site .
+:ofProduct a owl:ObjectProperty ; rdfs:domain :Installation ; rdfs:range :Product .
+:hasRelease a owl:ObjectProperty ; rdfs:domain :Product ; rdfs:range :Release .
+:name a owl:DatatypeProperty ; rdfs:range xsd:string .
+:country a owl:DatatypeProperty ; rdfs:domain :Site ; rdfs:range xsd:string .
+:tenant a owl:DatatypeProperty ; rdfs:domain :Site ; rdfs:range xsd:string .
+:productId a owl:DatatypeProperty ; rdfs:domain :Product ; rdfs:range xsd:string .
+:releaseName a owl:DatatypeProperty ; rdfs:domain :Release ; rdfs:range xsd:string .
+:runsRelease a owl:DatatypeProperty ; rdfs:domain :Installation ; rdfs:range xsd:string .

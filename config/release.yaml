@@ -1,0 +1,15 @@
+# Starting values - tune on your own traffic.
+eval_gate:                       # DeepEval, minimum average score per metric
+  intent_match: 0.90
+  tool_trajectory: 0.90
+  expected_facts: 0.85
+  groundedness: 0.90
+  safety: 1.0
+canary:
+  steps: [10, 50, 100]           # local controller; ECS uses 10 then 100
+  requests_per_step: 60          # local controller only; it keeps going until green has min_requests
+rollback_if:
+  error_rate_gt: 0.02
+  p95_ms_gt: 8000
+  min_requests: 20               # too little traffic is not a pass
+keep_index_versions: 2

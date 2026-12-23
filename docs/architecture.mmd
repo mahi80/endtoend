@@ -1,0 +1,39 @@
+flowchart TB
+  subgraph IN["1. Data in"]
+    SRC["DITA, PDF, 100 products"] --> RAW[("S3 raw")]
+    RAW --> EB["EventBridge"] --> SQS["SQS + dead-letter queue"] --> WK["Ingestion worker"]
+    WK -. "PDF only" .-> TX["Textract"] -. "DITA" .-> RAW
+    WK --> BR["Bronze: files and hashes"] --> SI["Silver: reuse resolved, bad topics quarantined"] --> GO["Gold: chunks, graph, products"]
+  end
+  subgraph ST["2. Stores"]
+    OS[("OpenSearch: one index per family")]
+    NE[("Neptune: Gremlin graph")]
+    PG[("PostgreSQL: products, sites, tickets")]
+    ON["Ontop: SPARQL"] --> PG
+  end
+  GO --> OS & NE & PG
+  subgraph TL["3. MCP servers, policy checked again"]
+    M1["knowledge: CubeRAG"]
+    M2["graph"]
+    M3["ontology"]
+    M4["ticket"]
+  end
+  M1 --> OS
+  M2 --> NE
+  M3 --> ON
+  M4 --> PG
+  subgraph AG["4. LangGraph agent"]
+    LG["guard, recall, classify, plan, agents, validate, synthesize, judge, remember"]
+    PO["Tool policy per node and role"]
+    CP[("PostgreSQL: checkpoints and time travel")]
+    ME[("pgvector: semantic and episodic memory")]
+    LG --- PO
+    LG <--> CP
+    LG <--> ME
+  end
+  PO -- "signed token per call" --> M1 & M2 & M3
+  LG --> BE["Bedrock: small, main and judge models"]
+  LG -- "A2A, after a person approves" --> TA["Ticketing agent"] --> M4
+  U["Engineer and support lead"] --> LG
+  OA["Other agents"] -- "A2A" --> LG
+  LG --> OB["OpenTelemetry, X-Ray, CloudWatch"]

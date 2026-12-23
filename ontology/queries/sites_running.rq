@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/plm#>
+SELECT ?site ?country ?release WHERE {
+  ?i a :Installation ; :atSite ?s ; :ofProduct ?p ; :runsRelease ?release .
+  ?s :name ?site ; :country ?country ; :tenant "$$tenant$$" .
+  ?p :productId "$$product$$" .
+  FILTER("$$release$$" = "" || ?release = "$$release$$")
+} ORDER BY ?site

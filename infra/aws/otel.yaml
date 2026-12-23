@@ -1,0 +1,17 @@
+receivers:
+  otlp: { protocols: { http: { endpoint: 0.0.0.0:4318 } } }
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: app
+          scrape_interval: 30s
+          static_configs: [{ targets: ["localhost:8000"] }]
+processors:
+  batch: {}
+exporters:
+  awsxray: {}
+  awsemf: { namespace: PLM, log_group_name: /plm/metrics }
+service:
+  pipelines:
+    traces: { receivers: [otlp], processors: [batch], exporters: [awsxray] }
+    metrics: { receivers: [prometheus], processors: [batch], exporters: [awsemf] }

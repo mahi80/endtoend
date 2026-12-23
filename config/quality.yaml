@@ -1,0 +1,8 @@
+# Starting values - tune on your own data.
+silver:
+  max_quarantine_pct: 1.0        # of all topics; above this the run fails
+  required: [title, doc_type, release, language, book_title]
+gold:
+  min_chunks_per_product: 5
+  max_chunk_words: 400
+  min_recall_at_5: 0.85          # per family, on questions generated from the docs

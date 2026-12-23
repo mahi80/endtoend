@@ -1,0 +1,25 @@
+[PrefixDeclaration]
+:		http://example.org/plm#
+site:		http://example.org/plm/site/
+product:	http://example.org/plm/product/
+inst:		http://example.org/plm/installation/
+rel:		http://example.org/plm/release/
+xsd:		http://www.w3.org/2001/XMLSchema#
+
+[MappingDeclaration] @collection [[
+mappingId	site
+target		site:{site_id} a :Site ; :name {name}^^xsd:string ; :country {country}^^xsd:string ; :tenant {tenant}^^xsd:string .
+source		SELECT site_id, name, country, tenant FROM plm_site
+
+mappingId	product
+target		product:{product} a :Product ; :productId {product}^^xsd:string ; :name {name}^^xsd:string ; :hasRelease rel:{product}-{release} .
+source		SELECT product, name, release FROM plm_product
+
+mappingId	release
+target		rel:{product}-{release} a :Release ; :releaseName {release}^^xsd:string .
+source		SELECT product, release FROM plm_product
+
+mappingId	installation
+target		inst:{site_id}-{product} a :Installation ; :atSite site:{site_id} ; :ofProduct product:{product} ; :runsRelease {release}^^xsd:string .
+source		SELECT site_id, product, release FROM plm_installation
+]]

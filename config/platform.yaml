@@ -1,0 +1,13 @@
+# Where things run. Any value can be overridden by an environment variable:
+# PLM_MODE, PLM_CLOUD, DATABASE_URL, LAKE_URI, AWS_ENDPOINT_URL, ...
+cloud: aws            # aws (azure is phase 2)
+mode: offline         # offline = PostgreSQL + stand-ins | local = emulator + real engines | cloud = AWS
+engine: python        # Delta tables written by plain Python (no Spark)
+region: us-east-1
+lake_uri: ./data/lake            # local folder, or s3://bucket/lake
+raw_uri: ./data/raw              # local folder, or s3://bucket/raw
+database_url: postgresql://plm:plm@localhost:5432/plm
+backends:
+  offline: { llm: rules,   search: postgres,   graph: postgres, ontology: embedded }
+  local:   { llm: rules,   search: opensearch, graph: gremlin,  ontology: ontop }
+  cloud:   { llm: bedrock, search: opensearch, graph: gremlin,  ontology: ontop }

@@ -1,0 +1,13 @@
+flowchart LR
+  S((start)) --> guard
+  guard -- blocked --> remember
+  guard --> recall --> classify
+  classify -- unclear --> clarify["clarify (pause)"] --> classify
+  classify --> plan
+  plan --> log_agent --> validate
+  validate -- "next wave" --> docs_agent & graph_agent & ontology_agent
+  docs_agent & graph_agent & ontology_agent --> validate
+  validate -- "last" --> ticket_agent["ticket_agent (pause for approval)"] --> validate
+  validate -- "all done" --> synthesize --> judge
+  judge -- "weak, once" --> synthesize
+  judge --> finish --> remember --> E((end))
